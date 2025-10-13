@@ -1,18 +1,20 @@
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
+// Controller function for creating a new vehicle
 export const createVehicle = async (req, res) => {
     try {
         const { vin, manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress } = req.body;
         const vehicle = await prisma.vehicle.create({
             data: { vin, manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress }
         });
-        return res.status(200).json(vehicle);
+        return res.status(201).json(vehicle);
     } catch (e) {
         res.status(400).json({ error: e.message });
     }
 };
 
+// Controller function for fetching the data of all vehicles
 export const getVehicles = async (req, res) => {
     try {
         const vehicles = await prisma.vehicle.findMany();
@@ -22,6 +24,7 @@ export const getVehicles = async (req, res) => {
     }
 };
 
+// Controller function for fetching the data of a specific vehicle
 export const getVehicleByVIN = async (req, res) => {
     try {
         const { vin } = req.params;
@@ -35,6 +38,7 @@ export const getVehicleByVIN = async (req, res) => {
     }
 }
 
+// Controller function for deleting a vehicle
 export const deleteVehicleByVIN = async (req, res) => {
     try {
         const { vin } = req.params;
@@ -42,6 +46,64 @@ export const deleteVehicleByVIN = async (req, res) => {
             where: { vin: vin }
         });
         return res.status(200).send("Vehicle's records where deleted successfully!")
+    } catch (e) {
+        return res.status(400).json({ error: e.message });
+    }
+};
+
+// Controller function for updating the data of a specific vehicle 
+export const updateVehicleByVin = async (req, res) => {
+    try {
+        const { vin } = req.params;
+        const { manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress } = req.body;
+        
+        const updateData = {};
+
+        if (manufacturer !== undefined) updateData.manufacturer = manufacturer;
+        if (model !== undefined) updateData.model = model;
+        if (fleetId !== undefined) updateData.fleetId = fleetId?.toUpperCase();
+        if (registrationStatus !== undefined) updateData.registrationStatus = registrationStatus?.toUpperCase();
+        if (ownerName !== undefined) updateData.ownerName = ownerName;
+        if (ownerAddress !== undefined) updateData.ownerAddress = ownerAddress;
+
+        if (Object.keys(updateData).length === 0) return res.status(400).send("No fields to update!");
+
+        const vehicle = await prisma.vehicle.update({
+            where: { vin: vin },
+            data: { ...updateData }
+        });
+
+        return res.status(200).json(vehicle);
+    } catch (e) {
+        return res.status(400).json({ error: e.message });
+    }
+};
+
+// Controller function for querying vehicles
+export const searchVehicles = async (req, res) => {
+    try {
+        const { manufacturer, model, fleetId, registrationStatus, ownerName } = req.query;
+
+        const queryData = {};
+
+        const makeValueCaseInsensitive = (value) => ({
+            contains: value,
+            mode: "insensitive"
+        })
+
+        if (manufacturer !== undefined) queryData.manufacturer = makeValueCaseInsensitive(manufacturer);
+        if (model !== undefined) queryData.model = makeValueCaseInsensitive(model);
+        if (fleetId !== undefined) queryData.fleetId = makeValueCaseInsensitive(fleetId);
+        if (registrationStatus !== undefined) queryData.registrationStatus = makeValueCaseInsensitive(registrationStatus);
+        if (ownerName !== undefined) queryData.ownerName = makeValueCaseInsensitive(ownerName);
+
+        if (Object.keys(queryData).length === 0) return res.status(400).send("No vehicle found");
+
+        const vehicles = await prisma.vehicle.findMany({
+            where: { ...queryData },
+        });
+
+        return res.status(200).json(vehicles);
     } catch (e) {
         return res.status(400).json({ error: e.message });
     }

@@ -4,9 +4,18 @@ const prisma = new PrismaClient();
 // Controller function for creating a new vehicle
 export const createVehicle = async (req, res) => {
     try {
-        const { vin, manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress } = req.body;
+        const { vin, manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress, vehicleType } = req.body;
         const vehicle = await prisma.vehicle.create({
-            data: { vin, manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress }
+            data: { 
+                vin, 
+                manufacturer, 
+                model, 
+                fleetId: fleetId?.toUpperCase(), 
+                registrationStatus: registrationStatus?.toUpperCase(), 
+                ownerName, 
+                ownerAddress, 
+                vehicleType: vehicleType?.toUpperCase() 
+            }
         });
         return res.status(201).json(vehicle);
     } catch (e) {
@@ -55,7 +64,7 @@ export const deleteVehicleByVIN = async (req, res) => {
 export const updateVehicleByVin = async (req, res) => {
     try {
         const { vin } = req.params;
-        const { manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress } = req.body;
+        const { manufacturer, model, fleetId, registrationStatus, ownerName, ownerAddress, vehicleType } = req.body;
         
         const updateData = {};
 
@@ -65,6 +74,7 @@ export const updateVehicleByVin = async (req, res) => {
         if (registrationStatus !== undefined) updateData.registrationStatus = registrationStatus?.toUpperCase();
         if (ownerName !== undefined) updateData.ownerName = ownerName;
         if (ownerAddress !== undefined) updateData.ownerAddress = ownerAddress;
+        if (vehicleType !== undefined) updateData.vehicleType = vehicleType?.toUpperCase();
 
         if (Object.keys(updateData).length === 0) return res.status(400).send("No fields to update!");
 
@@ -82,20 +92,21 @@ export const updateVehicleByVin = async (req, res) => {
 // Controller function for querying vehicles
 export const searchVehicles = async (req, res) => {
     try {
-        const { manufacturer, model, fleetId, registrationStatus, ownerName } = req.query;
+        const { manufacturer, model, fleetId, registrationStatus, ownerName, vehicleType } = req.query;
 
         const queryData = {};
 
-        const makeValueCaseInsensitive = (value) => ({
-            contains: value,
-            mode: "insensitive"
-        })
+        // const makeValueCaseInsensitive = (value) => ({
+        //     contains: value,
+        //     mode: "insensitive"
+        // })
 
-        if (manufacturer !== undefined) queryData.manufacturer = makeValueCaseInsensitive(manufacturer);
-        if (model !== undefined) queryData.model = makeValueCaseInsensitive(model);
-        if (fleetId !== undefined) queryData.fleetId = makeValueCaseInsensitive(fleetId);
-        if (registrationStatus !== undefined) queryData.registrationStatus = makeValueCaseInsensitive(registrationStatus);
-        if (ownerName !== undefined) queryData.ownerName = makeValueCaseInsensitive(ownerName);
+        if (manufacturer !== undefined) queryData.manufacturer = manufacturer;
+        if (model !== undefined) queryData.model = model;
+        if (fleetId !== undefined) queryData.fleetId = fleetId.toUpperCase();
+        if (registrationStatus !== undefined) queryData.registrationStatus = registrationStatus.toUpperCase();
+        if (ownerName !== undefined) queryData.ownerName = ownerName;
+        if (vehicleType !== undefined) queryData.vehicleType = vehicleType.toUpperCase();
 
         if (Object.keys(queryData).length === 0) return res.status(400).send("No vehicle found");
 

@@ -25,13 +25,17 @@ enum EngineStatus {
   IDLE
 }
 
+enum VehicleType {
+  FUEL
+  ELECTRIC
+  HYBRID
+}
+
 enum AlertType {
   LOW_FUEL
   LOW_BATTERY
   SPEED_LIMIT_VIOLATION
 }
-
-
 model Vehicle {
   vin                    String                @id
   manufacturer           String  
@@ -40,8 +44,11 @@ model Vehicle {
   registrationStatus     RegistrationStatus    @map("registration_status")
   ownerName              String                @map("owner_name")
   ownerAddress           String                @map("owner_address")
+  vehicleType            VehicleType           @map("vehicle_type")
+  createdAt              DateTime              @default(now()) @map("created_at")
+  updatedAt              DateTime              @updatedAt @map("updated_at")
   telemetry              Telemetry[]    
-  alert                  Alert[]
+  alerts                 Alert[]
 }
 
 model Telemetry {
@@ -66,7 +73,7 @@ model Alert {
   vehicle                Vehicle               @relation(fields: [vin], references: [vin], onDelete: Cascade)
   vin                    String                
   alertType              AlertType             @map("alert_type")
-  message                String?
+  message                String
   timestamp              DateTime              @default(now())
 
   @@index([vin])
